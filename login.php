@@ -1,74 +1,56 @@
 <?php
-include("conexion.php");
-session_start();
-if (isset($_SESSION['inicio_sesion'])) {
-	if ($_SESSION['permiso'] == 1) {
-		header('Location: admin/index.php');
-	} elseif ($_SESSION['permiso'] == 2) {
-		header('Location: profesor/index.php');
-	} else {
-		header('Location: alumno/index.php');
-	}
-	exit();
-}
-
-$con = mysqli_connect($host, $user, $pwd, $bd) or die("Error de conexión");
-
-if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-	if (isset($_POST['dni']) && isset($_POST['passw'])) {
-		$dni = $_POST['dni'];
-		$contrasena = $_POST['passw'];
-
-		$query = "SELECT * FROM usuarios WHERE DNI = $dni and (Baja=0 or Baja is NULL)";
-		$result = mysqli_query($con, $query) or die("Error de consulta");
-
-		if ($result) {
-			$usuario = mysqli_fetch_assoc($result);
-
-			if ($usuario && $usuario['Contrasena'] == $contrasena) {
-				$_SESSION['inicio_sesion'] = true;
-				$_SESSION['usuario'] = $usuario['DNI'];
-				$_SESSION['permiso'] = $usuario['Permiso'];
-
-				if ($usuario['Permiso'] == 1) {
-					header('Location: admin/index.php');
-				} elseif ($usuario['Permiso'] == 2) {
-					header('Location: profesor/index.php');
-				} else {
-					header('Location: alumno/index.php');
-				}
-				exit();
-			} else {
-				$error = "DNI o contraseña incorrectos.";
-			}
-		}
-	}
-}
+    session_start();
+    require("./srv/utilidades.php");
+    $cookiemgr = new cookies;
+    if(isset($_COOKIE['SendError'])){
+        $AlertMsg = $_COOKIE['ErrorMsg'];
+        echo "<script>alert('$AlertMsg');</script>";
+        $cookiemgr -> elimCookie("","ErrorMsg",300,'/');
+        $cookiemgr -> nuevaCookie('',"SendError",60,"/");
+    }
 ?>
-
-<!DOCTYPE html>
 <html lang="es">
-<head>
-	<meta charset="UTF-8">
-	<title>Iniciar sesión</title>
-	<link rel="stylesheet" href="login.css">
-</head>
-<body>
-	<div class="login-container">
-		<div class="login-left">
-			<h1>¡Bienvenido!</h1>
-			<p>Accedé a tu panel según tu rol</p>
-		</div>
-		<div class="login-right">
-			<h2>Iniciar sesión</h2>
-			<form method="POST" action="">
-				<input type="text" name="dni" placeholder="DNI" required>
-				<input type="password" name="passw" placeholder="Contraseña" required>
-				<button type="submit">Ingresar</button>
-				<?php if (isset($error)) echo "<p class='error'>$error</p>"; ?>
-			</form>
-		</div>
-	</div>
+    <head>
+        <meta charset="UTF-8">
+        <meta lang="es">
+        <meta dir="ltr">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta http-equiv="X-UA-Compatible" content="ie=edge">
+        <meta http-equiv="X-UA-Compatible" content="IE=7">
+        <title>SIDE E.E.S.T N°2 | Inicio</title>
+        <link rel="shortcut icon" href="./images/favicon.ico" type="image/x-icon">
+        <link rel="stylesheet" href="./css/login-style.css">
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+        <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css">
+        <script src="./js/scripts.js"></script>
+        <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
+    </head>
+    <body>
+        <div class="wrapper">
+            <div class="iconito">
+                <img src="./images/ui/escudo.png" alt="Logo Escuela">
+            </div>
+            <!-- Formulario de inicio de sesion-->
+            <div class="form-wrapper sign-in">
+                <form action="./srv/acceder.php" method="POST">
+                    <h2>Iniciar sesion</h2>
+                    <div class="input-group">
+                        <input type="text" name="USERNAME" required>
+                        <label>DNI</label>
+                    </div>
 
-</body>
+                    <div class="input-group">
+                        <input id="contrasena" type="password" name="PASSWORD" required>
+                        <label>Contraseña</label>
+                    </div>
+
+                    <div class="input-group-append">
+                        <button id="show_password_login" class="btnMostrarContra" type="button" onclick="mostrarPwd()">
+                        <span class="fa fa-eye-slash icon"></span>
+                        </button>
+                    </div>
+                    <button type="submit">Acceder</button>
+                </form>
+        </div>
+    </body>
 </html>

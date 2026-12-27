@@ -1,0 +1,428 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap');
+
+/* Estilos generales */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Poppins', sans-serif;
+}
+
+body {
+    min-height: 100vh;
+    display: flex;
+    background-color: #ffffff;
+    margin: 0;
+    position: relative;
+    padding-bottom: 65px; /* espacio para el footer */
+}
+
+h2 {
+    text-align: center;
+}
+
+/* Barra lateral */
+.sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100px;
+    height: 100%;
+    background-color: #343a40;
+    border-right: 2px solid rgba(255, 255, 255, 0.07);
+    padding: 6px 14px;
+    transition: width 0.5s ease;
+    border-top-right-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.sidebar.active {
+    width: 250px; 
+}
+
+/* Logo */
+.logo-content {
+    margin-bottom: 20px;
+}
+
+.logo-content .logo-img {
+    transition: opacity .2s ease;
+    max-width: 60px;
+    height: auto;
+    overflow: hidden;
+} 
+
+.sidebar .logo-content .logo-img {
+    opacity: 0;
+}
+
+.sidebar.active .logo-content .logo-img {
+    opacity: 1;
+}
+
+/* Menu hamburguesa */
+#btn {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #ffffff; 
+    font-size: 25px;
+    transition: 0.5s ease;
+}
+/* hamburguesa sombrita */
+#btn:hover {
+    cursor: pointer;
+    color: #000000;
+}
+
+/* corre el hamburguesa a la derecha */
+.sidebar.active #btn {
+    left: 90%;
+}
+/* Menu hamburguesa */
+
+
+/* boton para modificar */
+.sidebar .transfer i {
+    position: absolute;
+    top: 100px;
+    left: 85%;
+    color: #ffffff; 
+    font-size: 25px;
+    transition: 0.5s ease;
+    opacity: 0;
+}
+
+.sidebar .transfer i:hover {
+    cursor: pointer;
+    color: #000000;
+}
+
+.sidebar.active .transfer i {
+    opacity: 1;
+}
+/* boton para modificar */
+
+
+
+
+/* Lista de opciones */
+.sidebar ul {
+    display: flex;
+    list-style: none;
+    width: 100%;
+    padding: 0;
+    margin: 0;
+    transition: .3s ease;
+}
+
+/* sombritas de las opciones */
+.sidebar ul:hover {
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.sidebar ul li {
+    display: flex;
+    align-items: center;
+    left: 11%;
+    position: relative;
+    width: 100%;
+    height: 50px;
+    list-style: none;
+    margin: 5px 0;
+    line-height: 50px;
+}
+
+.sidebar ul li a {
+    display: flex;
+    align-items: center;
+    color: #ffffff;
+    text-decoration: none;
+    transition: .5s ease;
+
+}
+
+.sidebar ul li a i {
+    font-size: 25px;
+    transition: 0.3s ease;
+}
+
+.sidebar ul li i:hover {
+    color: #000000;
+    cursor: pointer;
+}
+
+.sidebar ul li span:hover {
+    color: #000000;
+    cursor: pointer;
+}
+
+.sidebar ul li i {
+    display: flex;
+    justify-content: center;
+    min-width: 50px;
+    font-size: 20px;
+    color: #ffffff; 
+    transition: 0.2 ease; 
+}
+
+.sidebar .list-logout {
+    margin-top: auto;
+    width: 100%;
+    font-size: 15px;
+
+}
+.links-name {
+    opacity: 0;
+    white-space: nowrap;
+    flex: 1;
+    text-align: center;
+    margin-left: 0;
+    transition: 0.3s ease;
+}
+.links-name:hover{
+    color: #000000;
+}
+
+.sidebar.active .links-name {
+    opacity: 1;
+}
+
+/* Contenedor principal */
+.container {
+    display: block;
+    width: calc(100% - 100px);
+    padding: 20px;
+    margin-left: 165px; 
+    transition: margin-left 0.5s ease; 
+    white-space: collapse;
+    overflow-x: auto; 
+}
+
+.sidebar.active ~ .container {
+    width: calc(100% - 250px);
+    margin-left: 250px; 
+}
+
+/* Footer */
+.foot {
+    width: calc(100% - 100px);
+    height: 45px;
+    background: #343a40;
+    color: #ffffff; 
+    text-align: center;
+    padding: 10px;
+    position: fixed;
+    bottom: 0;
+    left: 100px;
+    transition: width 0.5s ease, left 0.5s ease; 
+}
+
+/* si la barra esta activa el footer modifica su tamaño */
+.sidebar.active ~ .foot {
+    width: calc(100% - 250px);
+    left: 250px; 
+}
+
+.table {
+    width: 100%;
+}
+
+.sidebar .usuario {
+    display: flex;
+    width: 100%;
+    height: auto;
+    margin-bottom: 15px;
+    color: #ffffff;
+}
+
+.sidebar img {
+    width: 50px;
+    min-width: 50px;
+    display: flex;
+    border-radius: 6px;
+    margin-left: 7px;
+}
+
+.sidebar .logo-img{
+    transition: box-shadow 0.3s ease, transform 0.3s ease; 
+}
+
+.sidebar .logo-img:hover{
+    transform: scale(1.05);
+}
+
+.sidebar .pic{
+    border-radius: 50%; 
+    transition:0.3s ease; 
+}
+
+.sidebar .pic:hover{
+    cursor: pointer;
+    border-radius: 10px;
+}
+
+.sidebar .usuario .info-usuario {
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    transition: 0.3s ease;
+    margin-left: 2px;
+}
+
+.sidebar .usuario .nombre-apellido {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    margin-left: 5px;
+    opacity: 0;
+    white-space: nowrap;
+    font-size: 13px;
+    transition: 0.3s ease;
+}
+
+.sidebar.active .usuario .nombre-apellido {
+    opacity: 1;
+}
+
+/* .sidebar .usuario .nombre-apellido:hover{
+    cursor: default;
+    color: #000000;    
+} */
+
+
+
+/* .sidebar .usuario .nombre {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    font-size: 13px;
+    transition: 0.3s ease;
+}
+
+.sidebar .usuario .nombre:hover {
+    cursor: default;
+    color: #000000;    
+}
+
+
+.sidebar .usuario .apellido {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    font-size: 13px;
+    transition: 0.3s ease;
+}
+
+.sidebar .usuario .apellido:hover {
+    cursor:default;
+    color: #000000;    
+} */
+
+
+/* Dropdown (acordeon) */
+/* .sidebar .dropdown .card {
+    color: #ffffff;
+    background: #343a40;
+    transition: .5s ease;
+    width: 100px;
+
+}
+
+.sidebar .dropdown .card:hover{
+    cursor: pointer;
+}
+
+.sidebar.active .dropdown .card{
+    width: 220px;
+    height: auto;
+}
+
+
+.sidebar .dropdown .card .btn {
+    position: relative;
+    text-decoration: none;
+    color: #ffffff;
+    transition: .5s ease;
+    right:13px;
+}
+.sidebar.active .dropdown .card .btn{
+    position: relative;
+    left: 7px;
+
+}
+
+.sidebar .dropdown .card a {
+    text-decoration: none;
+    color: #ffffff;
+    transition: .5s ease;
+    font-size: 13px;
+
+}
+
+.sidebar .dropdown .card a:hover {
+    color: #000000;
+}
+
+.sidebar .dropdown .card i {
+    font-size: 25px;
+    transition: .5s ease;
+}
+
+.sidebar .dropdown .card i:hover {
+    cursor: pointer;
+    color: #000000;
+} */
+
+
+/* Input para los profesores */
+
+.styled-input {
+    width: 80px; 
+    padding: 10px; 
+    border-radius: 5px; 
+    font-size: 16px; 
+    transition: border-color 0.3s; 
+}
+
+.styled-input:focus {
+    border-color: #3e8e41; 
+    outline: none; 
+}
+
+/* Acordeon seleccionar notas */
+
+.form-select{
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    padding: 8px;
+    font-size: 16px;
+}
+
+
+.btn-notas{
+    padding: 10px;
+    border: none;
+    background-color: cornflowerblue;
+    border-radius: 5%;
+    color: white;
+    transition: border-color 0.3s ease, transform 0.3s ease;
+}
+
+.btn-notas:hover{
+    cursor: pointer;
+    color: #000000;
+    background-color: rgb(117, 165, 255);
+    transform: scale(1.05);
+} 
+
+.icono-footer a{
+    text-decoration: none;
+}
