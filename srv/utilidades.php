@@ -3,7 +3,7 @@
     define('__ROOT__', dirname(dirname(__FILE__)));
     $raiz_side = $_SERVER['DOCUMENT_ROOT']."/SIDE-Tec2/"; //USAR SOLO PARA CODIGO PHP, SI SE USA EN HTML SE VE LA RUTA COMPLETA
     require_once($_SERVER['DOCUMENT_ROOT'].'/willywonka/ticket_dorado.php');
-    $user = 'phpeladmin'; $password = 'adminphp'; $BD = 'sidetec2';
+    $user = 'root'; $password = ''; $BD = 'side_tec';
     $conexion = new mysqli('localhost', $user, $password, $BD);
     if(mysqli_connect_errno()){
         $SQLerror = mysqli_connect_error();
