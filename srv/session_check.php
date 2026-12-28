@@ -1,18 +1,9 @@
 <?php
-    session_start(); 
-
-    require_once('utilidades.php');
-    $a = array_key_last(explode('/',__DIR__));
-    if($a == "SIDE-Tec2"){
-        $ruta = './';
+    if (session_status() === PHP_SESSION_NONE) {
+    session_start();
     }
-    else{
-        $ruta = '../';
-    }
-    $cookiemgr = new cookies;
-    if(!isset($_SESSION)){
-        session_start(); //Inicia la SESION.
-    }
+    require_once(__DIR__ . '/utilidades.php');
+    $ruta = (realpath(dirname($_SERVER['SCRIPT_FILENAME'])) === realpath(__ROOT__)) ? './' : '../';
     if(!isset($cargoRequerido)){ 
         $cargoRequerido = "NONE";
     }

@@ -1,70 +1,121 @@
-<?php include("../header.php"); 
-include("../Conexion.php");
+<?php
+require_once(__DIR__ . '/../srv/utilidades.php');
 
-$con = conectar_bd();   
-$query="SELECT profesores.CUIL, profesores.nombre, profesores.apellido,DP_profesores.correo_ABC, DP_profesores.situacion_Revista,DP_profesores.toma_Posesion,profesor_titulo.nombreT,DP_profesores.baja FROM profesores,DP_profesores,profesor_titulo WHERE profesores.CUIL=DP_profesores.CUIL_PROF";
-$resultado=mysqli_query($con,$query) or die ("ERROR DE CONSULTA");
+$filtroRol = isset($_GET['rol']) ? trim((string) $_GET['rol']) : 'todos';
+
+// Consulta adaptada a las tablas reales de `sidetec2` (personas, perfil, infocontacto, profesores)
+$sql = '
+    SELECT p.dni,
+           p.nombre,
+           p.apellido,
+           p.baja,
+           COALESCE(pf.cargos, "1") AS cargos,
+           ic.correo,
+           ic.correoProfesional,
+           pr.situacionRevista,
+           pr.tomaPosesion
+    FROM personas p
+    LEFT JOIN perfil pf ON pf.dni = p.dni
+    LEFT JOIN infocontacto ic ON ic.dni = p.dni
+    LEFT JOIN profesores pr ON pr.dni = p.dni
+';
+
+if ($filtroRol === 'profesores') {
+    $sql .= " WHERE pf.cargos LIKE '%5%'";
+}
+$sql .= ' GROUP BY p.dni ORDER BY p.apellido ASC, p.nombre ASC';
+
+$resultado = $conexion->query($sql);
+
+$etiquetasRoles = [
+    '1' => 'Invitado',
+    '2' => 'Padre',
+    '3' => 'Alumno',
+    '4' => 'Preceptor',
+    '5' => 'Profesor',
+    '6' => 'Directivo',
+    '7' => 'Administrador',
+];
 ?>
-<?php if (isset($_SESSION['message'])) { ?>
-        <div class="alert alert-<?= $_SESSION['type']?> alert-dismissible fade show m-3" role="alert">
-            <?= $_SESSION['message']?>
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button><br>
+
+<div class="py-2">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h2 class="mb-0">Panel de Directivos — Gestión de personal y usuarios</h2>
+        <div class="d-flex gap-2">
+            <a href="index.php?vista=inicio&rol=todos" class="btn btn-sm <?= $filtroRol === 'todos' ? 'btn-dark' : 'btn-outline-dark' ?>">Todos</a>
+            <a href="index.php?vista=inicio&rol=profesores" class="btn btn-sm <?= $filtroRol === 'profesores' ? 'btn-dark' : 'btn-outline-dark' ?>">Solo profesores</a>
+            <a href="index.php?vista=alta" class="btn btn-sm btn-primary"><i class="bx bx-user-plus me-1"></i>Agregar persona</a>
         </div>
-    <?php unset($_SESSION['message']);
-      unset($_SESSION['message_type']);
-    } ?>
-<div class="container-fluid row m-2">
+    </div>
 
-  <table class="table my-3">
-    <thead class="bg-info">
-      <tr>
-        <th scope="col">CUIL</th>
-        <th scope="col">Nombre</th>
-        <th scope="col">Apellido</th>
-        <th scope="col">Correo ABC</th>
-        <th scope="col">Sit. Revista</th>
-        <th scope="col">Toma Posesion</th>
-        <th scope="col">Titulo</th>
-        <th scope="col">Baja</th>
-      </tr>
-    </thead>
-    <?php if(isset($resultado)){?>
-      <tbody><!--CUERPO-->
-      <?php
-      $cont=0;
-      while ($row = mysqli_fetch_assoc($resultado)) {
-      $cont=$cont+1;
-      ?>
-        <tr>
-          <td> <?php echo $row['CUIL']  ;?></td>
-          <td> <?php echo $row['nombre'];?></td>
-          <td> <?php echo $row['apellido'];?></td>
-          <td> <?php echo $row['correo_ABC'];?></td>
-          <td> <?php echo $row['situacion_Revista']  ;?></td>
-          <td> <?php echo $row['toma_Posesion'];?></td>
-          <td> <?php echo $row['nombreT'];?></td>
-          <td> <?php echo $row['baja']  ;?></td>
-          <td>
-            <a href="Mod.php? cuil=<?=$row['CUIL'];?>" class="btn btn-small btn-warning"><i class="fa-solid fa-user-pen"></i></a>
-            <a href="Baja.php? cuil=<?=$row['CUIL'];?>" class="btn btn-small btn-danger"><i class="fa-solid fa-user-slash"></i></a>
-            <a href="#" class="btn btn-small btn-success">Ver mas</a>
-          </td>
-        </tr>
-      <?php
-      }
-      ?>
-      </tbody>
-    <?php }?>
-    
-  </table>
+    <?php if (isset($_SESSION['message'])): ?>
+        <div class="alert alert-<?= htmlspecialchars((string) ($_SESSION['type'] ?? 'info'), ENT_QUOTES, 'UTF-8') ?> alert-dismissible fade show" role="alert">
+            <?= htmlspecialchars((string) $_SESSION['message'], ENT_QUOTES, 'UTF-8') ?>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+        <?php
+        unset($_SESSION['message'], $_SESSION['type']);
+    endif; ?>
 
-<div class="d-grid gap-2 col-6 mx-auto">
-    <button class="btn btn-primary" type="button">
-        <a href="frmAlta.php" class="text-white">Agregar</a>
-    </button>
-  </div>
+    <div class="table-responsive card shadow-sm">
+        <table class="table table-striped table-hover mb-0 align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th scope="col">DNI</th>
+                    <th scope="col">Nombre</th>
+                    <th scope="col">Apellido</th>
+                    <th scope="col">Roles</th>
+                    <th scope="col">Correo</th>
+                    <th scope="col">Sit. Revista / Toma</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php if ($resultado && $resultado->num_rows > 0):
+                    while ($row = $resultado->fetch_assoc()):
+                        $rolesTexto = [];
+                        foreach (explode(';', (string) $row['cargos']) as $codigo) {
+                            $codigo = trim($codigo);
+                            if (isset($etiquetasRoles[$codigo])) {
+                                $rolesTexto[] = $etiquetasRoles[$codigo];
+                            }
+                        }
+                        $correoMostrar = $row['correoProfesional'] ?: ($row['correo'] ?: 'Sin correo');
+                        $estaDeBaja    = !empty($row['baja']);
+                        ?>
+                        <tr>
+                            <td><?= (int) $row['dni'] ?></td>
+                            <td><?= htmlspecialchars((string) $row['nombre'], ENT_QUOTES, 'UTF-8') ?></td>
+                            <td><?= htmlspecialchars((string) $row['apellido'], ENT_QUOTES, 'UTF-8') ?></td>
+                            <td><?= htmlspecialchars(implode(', ', $rolesTexto), ENT_QUOTES, 'UTF-8') ?></td>
+                            <td><?= htmlspecialchars((string) $correoMostrar, ENT_QUOTES, 'UTF-8') ?></td>
+                            <td>
+                                <?php if (!empty($row['situacionRevista']) || !empty($row['tomaPosesion'])): ?>
+                                    <?= htmlspecialchars((string) ($row['situacionRevista'] ?? '-') . ' / ' . (string) ($row['tomaPosesion'] ?? '-'), ENT_QUOTES, 'UTF-8') ?>
+                                <?php else: ?>
+                                    <span class="text-muted">—</span>
+                                <?php endif; ?>
+                            </td>
+                            <td>
+                                <span class="badge <?= $estaDeBaja ? 'text-bg-danger' : 'text-bg-success' ?>">
+                                    <?= $estaDeBaja ? 'Baja' : 'Activo' ?>
+                                </span>
+                            </td>
+                            <td class="text-nowrap">
+                                <a href="index.php?vista=modificar&dni=<?= (int) $row['dni'] ?>" class="btn btn-sm btn-warning" title="Modificar">
+                                    <i class="fa-solid fa-user-pen"></i>
+                                </a>
+                                <a href="index.php?vista=baja&dni=<?= (int) $row['dni'] ?>" class="btn btn-sm btn-danger" title="Dar de baja">
+                                    <i class="fa-solid fa-user-slash"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    <?php endwhile;
+                else: ?>
+                    <tr><td colspan="8" class="text-center text-muted py-3">No se encontraron personas registradas.</td></tr>
+                <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
 </div>
-
-
-
-<?php include("../footer.php"); ?>

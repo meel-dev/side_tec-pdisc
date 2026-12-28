@@ -5,8 +5,8 @@
 
 $consulta_datosAdicionales = 
 $conexion -> prepare("SELECT personas.nombre, personas.apellido, personas.fechaNacimiento,
-infoContacto.telefonoFijo, infoContacto.numCelular, infoContacto.correo, infoContacto.correoABC
-FROM personas, perfil, infoContacto
+infocontacto.numTelefono, infocontacto.numCelular, infocontacto.correo, infocontacto.correoProfesional
+FROM personas, perfil, infocontacto
 WHERE personas.dni = ? AND personas.dni = perfil.dni
 AND personas.dni = infoContacto.dni");
 $consulta_datosAdicionales -> bind_param('i',$_SESSION['SESION']['USERNAME']);

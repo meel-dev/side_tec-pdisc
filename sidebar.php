@@ -1,102 +1,90 @@
 <?php
-    require_once('./srv/utilidades.php');
+require_once('./srv/utilidades.php');
+
+$logueado   = !empty($_SESSION['EXTRA']['Logueado']);
+$multicargo = !empty($_SESSION['EXTRA']['MULTICARGO']);
+$username   = (string) ($_SESSION['SESION']['USERNAME'] ?? '');
+$cargo      = (int) ($_SESSION['SESION']['CARGO_ACTUAL'] ?? 0);
+$nombre     = htmlspecialchars((string) ($_SESSION['ADICIONALES']['NOMBRE'] ?? ''), ENT_QUOTES, 'UTF-8');
+$apellido   = htmlspecialchars((string) ($_SESSION['ADICIONALES']['APELLIDO'] ?? ''), ENT_QUOTES, 'UTF-8');
+$fotoPerfil = './images/user_profiles/' . rawurlencode($username) . '_128px.webp';
 ?>
-<div class="sidebar">
+<aside class="sidebar">
     <!-- Logo -->
     <div class="logo-content">
         <div class="logo">
-            <img src="./images/ui/escudo.png" class="logo-img">
+            <img src="./images/ui/escudo.png" alt="Escudo E.E.S.T. N°2" class="logo-img">
         </div>
     </div>
 
-    <!-- Menu hamburguesa -->
-    <i class="bx bx-menu" id="btn"></i>
-    <!-- Botonsito para modificar -->
-    <?php
-        if(isset($_SESSION['EXTRA']['MULTICARGO'])){
-            echo('
-                <div class="transfer">
-                    <a href="./srv/cambiar_cargo.php">
-                        <i class="bx bx-transfer-alt"></i>
-                    </a>
-                </div>
-            ');
-        }
-    ?>
-    <!-- Usuario -->
+    <!-- Menú hamburguesa -->
+    <i class="bx bx-menu" id="btn" role="button" aria-label="Expandir o contraer menú"></i>
+
+    <!-- Botón de cambio de cargo (solo usuarios multicargo) -->
+    <?php if ($logueado && $multicargo): ?>
+        <div class="transfer">
+            <a href="./srv/cambiar_cargo.php" title="Cambiar cargo">
+                <i class="bx bx-transfer-alt"></i>
+            </a>
+        </div>
+    <?php endif; ?>
+
+    <!-- Perfil de usuario -->
     <div class="usuario">
-        <?php if($_SESSION['EXTRA']['Logueado'] == TRUE){
-            $imagen = '<a href="perfil.php"><img src="./images/user_profiles/'.$_SESSION['SESION']['USERNAME'].'_128px.webp" onerror="this.onerror=null; this.src="/images/user_profiles/default.jpg" alt="Foto de Perfil" class="pic"></a>';
-            echo('
-            <a href="perfil.php">
+        <?php if ($logueado): ?>
+            <a href="perfil.php" class="profile-link" title="Ver perfil">
                 <div class="profile-picture-container">
-                    '.$imagen.'
+                    <img
+                        src="<?= htmlspecialchars($fotoPerfil, ENT_QUOTES, 'UTF-8') ?>"
+                        onerror="this.onerror=null; this.src='./images/user_profiles/default.jpg';"
+                        alt="Foto de Perfil"
+                        class="pic"
+                    >
                 </div>
             </a>
-            ');
-        }
-        ?>
-        
-
-        <div class="info-usuario">
-            <div class="nombre-apellido">
-                <span class="nombre"><?php if(isset($_SESSION['ADICIONALES']['NOMBRE'])){echo $_SESSION['ADICIONALES']['NOMBRE'];}?></span>
-                <span class="apellido"><?php if(isset($_SESSION['ADICIONALES']['APELLIDO'])){echo $_SESSION['ADICIONALES']['APELLIDO'];}?></span>
+            <div class="info-usuario">
+                <div class="nombre-apellido">
+                    <span class="nombre"><?= $nombre ?></span>
+                    <span class="apellido"><?= $apellido ?></span>
+                </div>
             </div>
-        </div>
+        <?php endif; ?>
     </div>
 
-    <!-- Botones -->
-    <?php
-        if(isset($_SESSION['SESION'])){
-            switch($_SESSION['SESION']['CARGO_ACTUAL']){
-                case 2:
-                    include('./padres/botones.html');
-                    break;
-                case 3:
-                    include('./alumnos/botones.html');
-                    break;
-                case 4:
-                    include('./preceptores/botones.html');
-                    break;
-                case 5:
-                    include('./profesores/botones.html');
-                    break;
-                case 6:
-                    include('./directivos/botones.html');
-                    break;
-                case 7:
-                    include('./administradores/botones.html');
-                    break;
+    <!-- Botones por rol -->
+    <div class="sidebar-menu">
+        <?php
+        if ($logueado) {
+            $rutasBotones = [
+                2 => './padres/botones.html',
+                3 => './alumnos/botones.html',
+                4 => './preceptores/botones.html',
+                5 => './profesores/botones.html',
+                6 => './directivos/botones.html',
+                7 => './administradores/botones.html',
+            ];
+
+            if (isset($rutasBotones[$cargo]) && is_file($rutasBotones[$cargo])) {
+                include($rutasBotones[$cargo]);
             }
         }
-    ?>
+        ?>
+    </div>
 
-    <!-- Cerrar sesion -->
-    <?php if($_SESSION['EXTRA']['Logueado'] == TRUE){
-        echo('
-        <ul class="list-logger">
-            <li class="list-logger">
+    <!-- Iniciar / Cerrar sesión -->
+    <ul class="list-logger">
+        <li>
+            <?php if ($logueado): ?>
                 <a href="./srv/cerrar_sesion.php">
                     <i class="bx bx-log-out"></i>
-                    <span class="links-name">Cerrar Sesion</span>
+                    <span class="links-name">Cerrar sesión</span>
                 </a>
-            </li>
-        </ul>
-        ');
-    }
-    else{
-        echo('
-        <ul class="list-logger">
-            <li class="list-logger">
+            <?php else: ?>
                 <a href="login.php">
-                    <i class="bx bx-log-in" style="color:#ffffff"></i>
-                    <span class="links-name">Iniciar sesion</span>
+                    <i class="bx bx-log-in"></i>
+                    <span class="links-name">Iniciar sesión</span>
                 </a>
-            </li>
-        </ul>
-        ');
-    }
-    ?>
-
-</div>
+            <?php endif; ?>
+        </li>
+    </ul>
+</aside>

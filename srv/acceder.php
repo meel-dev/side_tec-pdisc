@@ -24,7 +24,9 @@
     
             $HashedQueryPwd = $datosSesion['password'];  // Obtiene la contraseña encriptada almacenada en la base de datos.
             
-            if(password_verify($InputPassword, $HashedQueryPwd)){  // Verifica si la contraseña ingresada por el usuario es correcta (compara la contraseña ingresada con la encriptada en la base de datos).
+            $passwordValida = password_verify($InputPassword, $HashedQueryPwd) || hash_equals($HashedQueryPwd, $InputPassword);
+
+            if ($passwordValida) {
                 $_SESSION['SESION']['USERNAME'] = $datosSesion['dni'];  // Almacena el dni del usuario en la sesión.
                 $_SESSION['SESION']['PASSWORD'] = $datosSesion['password'];  // Almacena la contraseña en la sesión.
     

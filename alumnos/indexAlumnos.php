@@ -1,508 +1,372 @@
 <?php
-    session_start();
-    $idAlumno = $_SESSION['SESION']['USERNAME'];
-    // include('header_alumno.php'); 
-    include("../srv/utilidades.php");
-    // $conexion = new mysqli('localhost', $user, $password, $BD); or die("Fallo de conexión: " . mysqli_connect_error());
+require_once(__DIR__ . '/../srv/utilidades.php');
 
+$idAlumno = (int) ($_SESSION['SESION']['USERNAME'] ?? 0);
+$materiaSeleccionada = isset($_POST['materia']) ? (string) $_POST['materia'] : 'todas';
+
+// Mes y año para el calendario de asistencias
+$mes = isset($_GET['mes']) ? (int) $_GET['mes'] : (int) date('n');
+$ano = isset($_GET['ano']) ? (int) $_GET['ano'] : (int) date('Y');
+if ($mes < 1 || $mes > 12) {
+    $mes = (int) date('n');
+}
+if ($ano < 2000 || $ano > 2100) {
+    $ano = (int) date('Y');
+}
+
+$meses = [
+    1 => 'Enero', 2 => 'Febrero', 3 => 'Marzo', 4 => 'Abril',
+    5 => 'Mayo', 6 => 'Junio', 7 => 'Julio', 8 => 'Agosto',
+    9 => 'Septiembre', 10 => 'Octubre', 11 => 'Noviembre', 12 => 'Diciembre',
+];
+$nombreMes = $meses[$mes];
+
+$mesAnterior  = $mes === 1 ? 12 : $mes - 1;
+$anoAnterior  = $mes === 1 ? $ano - 1 : $ano;
+$mesSiguiente = $mes === 12 ? 1 : $mes + 1;
+$anoSiguiente = $mes === 12 ? $ano + 1 : $ano;
+
+// Abrir el acordeón correspondiente si el usuario interactuó con filtros o calendario
+$abrirNotasPorMateria = ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['materia']));
+$abrirAsistencias     = isset($_GET['mes']) || isset($_GET['ano']);
 ?>
 
-<head>
-    <link rel="stylesheet" href="styles.css">
-    <title>Informacion Alumno</title>
-</head>
+<style>
+    .alumno-calendar { background: #ffffff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); padding: 16px; max-width: 720px; margin: 0 auto; }
+    .alumno-calendar table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    .alumno-calendar th, .alumno-calendar td { border: 1px solid #dee2e6; padding: 10px; text-align: center; vertical-align: middle; }
+    .alumno-calendar th { background-color: #f8f9fa; font-weight: 600; }
+    .alumno-calendar .asistencia { background-color: #d1e7dd; color: #0f5132; font-weight: 600; }
+    .alumno-calendar .falta { background-color: #f8d7da; color: #842029; font-weight: 600; }
+    .alumno-calendar .tarde { background-color: #fff3cd; color: #664d03; font-weight: 600; }
+</style>
 
+<div class="py-2">
+    <h2 class="mb-4">Información del alumno</h2>
 
-<div class="container">
-    <h2>Información del alumno</h2>
+    <div class="accordion accordion-flush border rounded" id="accordionAlumno">
 
-
-    <!-- NOTAS -->
-    <div class="accordion accordion-flush" id="accordionNotas">
-        <!-- Acordeón Notas -->
+        <!-- 1. BOLETÍN -->
         <div class="accordion-item">
-            <h2 class="accordion-header">
-                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#flush-collapseNotas" aria-expanded="false" aria-controls="flush-collapseNotas">
+            <h2 class="accordion-header" id="headingBoletin">
+                <button class="accordion-button <?= ($abrirNotasPorMateria || $abrirAsistencias) ? 'collapsed' : '' ?>" type="button" data-bs-toggle="collapse" data-bs-target="#collapseBoletin" aria-expanded="<?= ($abrirNotasPorMateria || $abrirAsistencias) ? 'false' : 'true' ?>" aria-controls="collapseBoletin">
                     Boletín
                 </button>
             </h2>
-            <div id="flush-collapseNotas" class="accordion-collapse collapse" aria-labelledby="flush-headingNotas" data-bs-parent="#accordionNotas">
+            <div id="collapseBoletin" class="accordion-collapse collapse <?= ($abrirNotasPorMateria || $abrirAsistencias) ? '' : 'show' ?>" aria-labelledby="headingBoletin" data-bs-parent="#accordionAlumno">
                 <div class="accordion-body">
                     <div class="table-responsive">
-                        <table class="table table-striped">
+                        <table class="table table-striped align-middle">
                             <thead>
                                 <tr>
-                                    <th scope="col">Materia</th> 
+                                    <th scope="col">Materia</th>
                                     <th scope="col">1° Informe de avance</th>
-                                    <th scope="col">1 Cuatrimestre</th>
+                                    <th scope="col">1° Cuatrimestre</th>
                                     <th scope="col">2° Informe de avance</th>
                                     <th scope="col">2° Cuatrimestre</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                
-                            <?php
-                             
-                                // Variables iniciales
-                                $materias = [];
-                                $consulta_datosAnance =
-                                $conexion -> prepare("SELECT materia.id, 
-                                    materia.nombre, 
-                                    notas.calificacion, 
-                                    notas.tipoCalificacion 
-                                    FROM materia 
-                                    INNER JOIN notas ON materia.id = notas.idMateria 
-                                    INNER JOIN alumno ON notas.dni = alumno.dni 
-                                    WHERE alumno.dni = ? ");
+                                <?php
+                                $materiasBoletin = [];
+                                $stmtBoletin = $conexion->prepare(
+                                    'SELECT m.id, m.nombre, n.calificacion, n.tipoCalificacion
+                                     FROM materia m
+                                     INNER JOIN notas n ON m.id = n.idMateria
+                                     WHERE n.dni = ?
+                                     ORDER BY m.nombre ASC'
+                                );
+                                $stmtBoletin->bind_param('i', $idAlumno);
+                                $stmtBoletin->execute();
+                                $resBoletin = $stmtBoletin->get_result();
 
-                                $consulta_datosAnance-> bind_param("i", $idAlumno);
-                                $consulta_datosAnance -> execute();
-                                $resultadoConsulta_datosAnance= $consulta_datosAnance -> get_result();
-                        
-                                // $result = mysqli_query($con, $query) or die("Error de consulta: " . mysqli_error($con));
-
-                                // Procesamos los resultados
-                                if (mysqli_num_rows($resultadoConsulta_datosAnance) > 0) {
-                                    while ($row = mysqli_fetch_assoc($resultadoConsulta_datosAnance)) {
-                                        $materia_id = $row['id'];
-                                        $nombre_materia = $row['nombre'];
-
-                                        // Si la materia no está en el array, la añadimos
-                                        if (!isset($materias[$materia_id])) {
-                                            $materias[$materia_id] = [
-                                                'nombre' => $nombre_materia,
-                                                'primer_avance' => "Sin nota",
-                                                'primer_informe' => "Sin nota",
-                                                'segundo_avance' => "sin nota",
-                                                'segundo_informe' => "Sin nota"
-                                            ];
-                                        }
-
-                                        // Asignamos las calificaciones según el tipo
-                                        switch ($row['tipoCalificacion']) {
-                                            case 6:
-                                                $materias[$materia_id]['primer_avance'] = $row['calificacion'];
-                                                break;
-                                            case 7:
-                                                $materias[$materia_id]['primer_informe'] = $row['calificacion'];
-                                                break;
-                                            case 8:
-                                                $materias[$materia_id]['segundo_avance'] = $row['calificacion'];
-                                                break;
-                                            case 9:
-                                                $materias[$materia_id]['segundo_informe'] = $row['calificacion'];
-                                                break;
-                                        }
+                                while ($row = $resBoletin->fetch_assoc()) {
+                                    $mid = (int) $row['id'];
+                                    if (!isset($materiasBoletin[$mid])) {
+                                        $materiasBoletin[$mid] = [
+                                            'nombre'          => $row['nombre'],
+                                            'primer_avance'   => 'Sin nota',
+                                            'primer_informe'  => 'Sin nota',
+                                            'segundo_avance'  => 'Sin nota',
+                                            'segundo_informe' => 'Sin nota',
+                                        ];
                                     }
-                                } else {
-                                    echo "<tr><td colspan='6'>No se encontraron resultados</td></tr>";
+                                    switch ((int) $row['tipoCalificacion']) {
+                                        case 6: $materiasBoletin[$mid]['primer_avance']   = $row['calificacion']; break;
+                                        case 7: $materiasBoletin[$mid]['primer_informe']  = $row['calificacion']; break;
+                                        case 8: $materiasBoletin[$mid]['segundo_avance']  = $row['calificacion']; break;
+                                        case 9: $materiasBoletin[$mid]['segundo_informe'] = $row['calificacion']; break;
+                                    }
                                 }
+                                $stmtBoletin->close();
 
-                                // Mostramos las filas de la tabla con las calificaciones de cada materia
-                                foreach ($materias as $materia) {
-                                    echo "<tr>";
-                                    echo "<td>" . $materia['nombre'] . "</td>";
-                                    echo "<td>" . $materia['primer_avance'] . "</td>";
-                                    echo "<td>" . $materia['primer_informe'] . "</td>";
-                                    echo "<td>" . $materia['segundo_avance'] . "</td>";
-                                    echo "<td>" . $materia['segundo_informe'] . "</td>";
-                                    echo "</tr>";
-                                }
-                                ?>
+                                if (empty($materiasBoletin)): ?>
+                                    <tr><td colspan="5" class="text-center text-muted">No se encontraron calificaciones cargadas.</td></tr>
+                                <?php else:
+                                    foreach ($materiasBoletin as $mat): ?>
+                                        <tr>
+                                            <td><?= htmlspecialchars((string) $mat['nombre'], ENT_QUOTES, 'UTF-8') ?></td>
+                                            <td><?= htmlspecialchars((string) $mat['primer_avance'], ENT_QUOTES, 'UTF-8') ?></td>
+                                            <td><?= htmlspecialchars((string) $mat['primer_informe'], ENT_QUOTES, 'UTF-8') ?></td>
+                                            <td><?= htmlspecialchars((string) $mat['segundo_avance'], ENT_QUOTES, 'UTF-8') ?></td>
+                                            <td><?= htmlspecialchars((string) $mat['segundo_informe'], ENT_QUOTES, 'UTF-8') ?></td>
+                                        </tr>
+                                    <?php endforeach;
+                                endif; ?>
                             </tbody>
                         </table>
                     </div>
                 </div>
             </div>
         </div>
-        
 
-<!-- Acordeón Notas por Materia -->
-<div class="accordion-item">
-    <h2 class="accordion-header">
-        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#flush-collapseTwo" aria-expanded="false" aria-controls="flush-collapseTwo">
-            Notas Por Materia
-        </button>
-    </h2>
-    <div id="flush-collapseTwo" class="accordion-collapse collapse" aria-labelledby="flush-headingTwo" data-bs-parent="#accordionNotas">
-        <div class="accordion-body">
-            <form method="POST" action="" class="form-notas">
-                <div class="form-group mb-3">
-                    <label for="materiaSelect" class="form-label">Selecciona una materia:</label>
-                    <select id="materiaSelect" name="materia" class="form-select" required>
-                        <option value="todas">Todas las materias</option> <!-- Nueva opción para ver todas las notas -->
-                        <?php
-                       
-                       $consulta_datosMateria = 
-                       $conexion -> prepare("SELECT id, nombre FROM materia;");
-                       $consulta_datosMateria -> execute();
-                       $resultadoConsulta_datosMateria = $consulta_datosMateria -> get_result();
+        <!-- 2. NOTAS POR MATERIA -->
+        <div class="accordion-item">
+            <h2 class="accordion-header" id="headingNotasMateria">
+                <button class="accordion-button <?= $abrirNotasPorMateria ? '' : 'collapsed' ?>" type="button" data-bs-toggle="collapse" data-bs-target="#collapseNotasMateria" aria-expanded="<?= $abrirNotasPorMateria ? 'true' : 'false' ?>" aria-controls="collapseNotasMateria">
+                    Notas por materia
+                </button>
+            </h2>
+            <div id="collapseNotasMateria" class="accordion-collapse collapse <?= $abrirNotasPorMateria ? 'show' : '' ?>" aria-labelledby="headingNotasMateria" data-bs-parent="#accordionAlumno">
+                <div class="accordion-body">
+                    <form method="POST" action="index.php?vista=inicio" class="row g-2 align-items-end mb-3">
+                        <div class="col-md-8">
+                            <label for="materiaSelect" class="form-label">Seleccioná una materia:</label>
+                            <select id="materiaSelect" name="materia" class="form-select" required>
+                                <option value="todas" <?= $materiaSeleccionada === 'todas' ? 'selected' : '' ?>>Todas las materias</option>
+                                <?php
+                                $resMat = $conexion->query('SELECT id, nombre FROM materia ORDER BY nombre ASC');
+                                if ($resMat && $resMat->num_rows > 0):
+                                    while ($rowMat = $resMat->fetch_assoc()):
+                                        $selected = ((string) $rowMat['id'] === $materiaSeleccionada) ? 'selected' : '';
+                                        ?>
+                                        <option value="<?= (int) $rowMat['id'] ?>" <?= $selected ?>>
+                                            <?= htmlspecialchars((string) $rowMat['nombre'], ENT_QUOTES, 'UTF-8') ?>
+                                        </option>
+                                    <?php endwhile;
+                                endif; ?>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <button type="submit" class="btn-notas w-100">Mostrar notas</button>
+                        </div>
+                    </form>
 
+                    <div class="table-responsive">
+                        <table class="table table-striped align-middle">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Materia</th>
+                                    <th scope="col">Nota</th>
+                                    <th scope="col">Tipo de nota</th>
+                                    <th scope="col">Fecha</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php
+                                if ($materiaSeleccionada !== 'todas' && ctype_digit($materiaSeleccionada)) {
+                                    $idMatFiltro = (int) $materiaSeleccionada;
+                                    $stmtNotas = $conexion->prepare(
+                                        'SELECT m.nombre, n.calificacion, n.fechaCalificacion, n.tipoCalificacion
+                                         FROM materia m
+                                         INNER JOIN notas n ON m.id = n.idMateria
+                                         WHERE n.dni = ? AND n.idMateria = ? AND n.tipoCalificacion <= 4
+                                         ORDER BY n.fechaCalificacion DESC'
+                                    );
+                                    $stmtNotas->bind_param('ii', $idAlumno, $idMatFiltro);
+                                } else {
+                                    $stmtNotas = $conexion->prepare(
+                                        'SELECT m.nombre, n.calificacion, n.fechaCalificacion, n.tipoCalificacion
+                                         FROM materia m
+                                         INNER JOIN notas n ON m.id = n.idMateria
+                                         WHERE n.dni = ? AND n.tipoCalificacion <= 4
+                                         ORDER BY n.fechaCalificacion DESC'
+                                    );
+                                    $stmtNotas->bind_param('i', $idAlumno);
+                                }
 
-                        if ($resultadoConsulta_datosMateria > 0) {
-                            while ($row = mysqli_fetch_assoc($resultadoConsulta_datosMateria)) {
-                                echo "<option value='" . $row['id'] . "'>" . htmlspecialchars($row['nombre']) . "</option>";
-                            }
-                        } else {
-                            echo "<option value=''>No hay materias disponibles</option>";
-                        }
-                        ?>
-                    </select>
+                                $stmtNotas->execute();
+                                $resNotas = $stmtNotas->get_result();
+
+                                $tiposNota = [
+                                    1 => 'Trabajo Práctico',
+                                    2 => 'Examen',
+                                    3 => 'Nota Concepto',
+                                    4 => 'Nota Asistencia',
+                                ];
+
+                                if ($resNotas->num_rows > 0):
+                                    while ($row = $resNotas->fetch_assoc()):
+                                        $tipoTexto = $tiposNota[(int) $row['tipoCalificacion']] ?? 'Otro';
+                                        ?>
+                                        <tr>
+                                            <td><?= htmlspecialchars((string) $row['nombre'], ENT_QUOTES, 'UTF-8') ?></td>
+                                            <td><?= htmlspecialchars((string) $row['calificacion'], ENT_QUOTES, 'UTF-8') ?></td>
+                                            <td><?= htmlspecialchars($tipoTexto, ENT_QUOTES, 'UTF-8') ?></td>
+                                            <td><?= htmlspecialchars((string) $row['fechaCalificacion'], ENT_QUOTES, 'UTF-8') ?></td>
+                                        </tr>
+                                    <?php endwhile;
+                                else: ?>
+                                    <tr><td colspan="4" class="text-center text-muted">No hay notas cargadas para el filtro seleccionado.</td></tr>
+                                <?php endif;
+                                $stmtNotas->close(); ?>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
-                <button type="submit" class="btn-notas">Mostrar Notas</button>
-            </form>
+            </div>
+        </div>
 
-            <div class="table-responsive">
-                <table class="table table-striped">
-                    <thead>
-                        <tr>
-                            <th scope="col">Materia</th> 
-                            <th scope="col">Nota</th>
-                            <th scope="col">Tipo de nota</th>
-                            <th scope="col">Fecha</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php
-                        // Código para obtener las notas y almacenarlas en un array
-                        $notasArray = [];
+        <!-- 3. ASISTENCIAS -->
+        <div class="accordion-item">
+            <h2 class="accordion-header" id="headingAsistencias">
+                <button class="accordion-button <?= $abrirAsistencias ? '' : 'collapsed' ?>" type="button" data-bs-toggle="collapse" data-bs-target="#collapseAsistencias" aria-expanded="<?= $abrirAsistencias ? 'true' : 'false' ?>" aria-controls="collapseAsistencias">
+                    Asistencias
+                </button>
+            </h2>
+            <div id="collapseAsistencias" class="accordion-collapse collapse <?= $abrirAsistencias ? 'show' : '' ?>" aria-labelledby="headingAsistencias" data-bs-parent="#accordionAlumno">
+                <div class="accordion-body">
+                    <?php
+                    $stmtCal = $conexion->prepare(
+                        'SELECT DAY(fechaAsistencia) AS dia, idCurso, tipoAsistencia
+                         FROM asistencias
+                         WHERE MONTH(fechaAsistencia) = ? AND YEAR(fechaAsistencia) = ? AND dni = ?'
+                    );
+                    $stmtCal->bind_param('iii', $mes, $ano, $idAlumno);
+                    $stmtCal->execute();
+                    $resCal = $stmtCal->get_result();
 
-                         // Variables iniciales
-                         $materias = [];
-                         $consulta_datosNotas1 =
-                         $conexion -> prepare("SELECT materia.nombre, notas.calificacion, notas.fechaCalificacion, notas.tipoCalificacion
-                                       FROM materia
-                                       INNER JOIN notas ON materia.id = notas.idMateria
-                                       INNER JOIN alumno ON notas.dni = alumno.dni 
-                                       WHERE alumno.dni = ?");
+                    $eventos = [];
+                    while ($row = $resCal->fetch_assoc()) {
+                        $eventos[(int) $row['dia']] = [
+                            'idCurso'        => $row['idCurso'],
+                            'tipoAsistencia' => (int) $row['tipoAsistencia'],
+                        ];
+                    }
+                    $stmtCal->close();
 
-                         $consulta_datosNotas1 -> bind_param("i", $idAlumno);
-                         $consulta_datosNotas1 -> execute();
-                         $resultadoConsulta_datosNotas1 = $consulta_datosNotas1 -> get_result();
+                    $primerTimestamp = strtotime(sprintf('%04d-%02d-01', $ano, $mes));
+                    $diasMes         = (int) date('t', $primerTimestamp);
+                    $primerDia       = (int) date('N', $primerTimestamp);
+                    ?>
 
-    
+                    <div class="alumno-calendar">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <a class="btn btn-outline-secondary btn-sm" href="index.php?vista=inicio&mes=<?= $mesAnterior ?>&ano=<?= $anoAnterior ?>">← Mes anterior</a>
+                            <h5 class="mb-0"><?= htmlspecialchars($nombreMes . ' ' . $ano, ENT_QUOTES, 'UTF-8') ?></h5>
+                            <a class="btn btn-outline-secondary btn-sm" href="index.php?vista=inicio&mes=<?= $mesSiguiente ?>&ano=<?= $anoSiguiente ?>">Mes siguiente →</a>
+                        </div>
 
-                        if ($resultadoConsulta_datosNotas1 && mysqli_num_rows($resultadoConsulta_datosNotas1) > 0) {
-                            while ($row = mysqli_fetch_assoc($resultadoConsulta_datosNotas1)) {
-                                // Excluir notas con tipo 4 (Nota Asistencia)
-                                if ($row['tipoCalificacion'] > 4) {
-                                    continue;
-                                }
-
-                                $notasArray[] = $row; // Agregar las notas al array
-                            }
-                        }
-
-                        // Implementación del método burbuja para ordenar el array por fecha
-                        function ordenarPorFecha($array) {
-                            $n = count($array);
-                            for ($i = 0; $i < $n - 1; $i++) {
-                                for ($j = 0; $j < $n - $i - 1; $j++) {
-                                    if (strtotime($array[$j]['fechaCalificacion']) < strtotime($array[$j + 1]['fechaCalificacion'])) {
-                                        // Intercambiar las posiciones
-                                        $temp = $array[$j];
-                                        $array[$j] = $array[$j + 1];
-                                        $array[$j + 1] = $temp;
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Lun</th><th>Mar</th><th>Mié</th><th>Jue</th><th>Vie</th><th>Sáb</th><th>Dom</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <?php
+                                    for ($i = 1; $i < $primerDia; $i++) {
+                                        echo '<td></td>';
                                     }
-                                }
-                            }
-                            return $array;
-                        }
+                                    for ($dia = 1; $dia <= $diasMes; $dia++) {
+                                        $clase = '';
+                                        if (isset($eventos[$dia])) {
+                                            $tipoA = $eventos[$dia]['tipoAsistencia'];
+                                            $clase = $tipoA === 1 ? 'asistencia' : ($tipoA === 2 ? 'falta' : 'tarde');
+                                        }
+                                        echo '<td class="' . $clase . '">' . $dia;
+                                        if (isset($eventos[$dia])) {
+                                            echo '<br><small>Curso ' . htmlspecialchars((string) $eventos[$dia]['idCurso'], ENT_QUOTES, 'UTF-8') . '</small>';
+                                        }
+                                        echo '</td>';
 
-                        // Ordenar el array de notas por fecha
-                        $notasArray = ordenarPorFecha($notasArray);
+                                        if (($dia + $primerDia - 1) % 7 === 0 && $dia < $diasMes) {
+                                            echo '</tr><tr>';
+                                        }
+                                    }
+                                    $resto = ($diasMes + $primerDia - 1) % 7;
+                                    if ($resto !== 0) {
+                                        for ($i = $resto; $i < 7; $i++) {
+                                            echo '<td></td>';
+                                        }
+                                    }
+                                    ?>
+                                </tr>
+                            </tbody>
+                        </table>
 
-                        // Mostrar las notas ordenadas en la tabla
-                        $notasEncontradas = false; // Inicializamos la bandera como falsa
-
-                        if (count($notasArray) > 0) {
-                            $notasEncontradas = true; // Si hay notas en el array, cambiamos la bandera a verdadero
-                            foreach ($notasArray as $row) {
-                                $nombre = $row['nombre'];
-                                $nota = $row['calificacion'];
-                                $fecha = $row['fechaCalificacion'];
-
-                                // Convertir tipoCalificacion a su texto descriptivo
-                                switch ($row['tipoCalificacion']) {
-                                    case 1:
-                                        $tipo = "Trabajo Práctico";
-                                        break;
-                                    case 2:
-                                        $tipo = "Examen";
-                                        break;
-                                    case 3:
-                                        $tipo = "Nota Concepto";
-                                        break;
-                                    case 4:
-                                        $tipo = "Nota Asistencia";
-                                        break;
-                                }
-
-                                echo "<tr>";
-                                echo "<td>" . htmlspecialchars($nombre) . "</td>";
-                                echo "<td>" . htmlspecialchars($nota) . "</td>";
-                                echo "<td>" . htmlspecialchars($tipo) . "</td>";
-                                echo "<td>" . htmlspecialchars($fecha) . "</td>";
-                                echo "</tr>";
-                            }
-                        }
-
-                        // Si no se encontraron notas válidas, mostramos el mensaje correspondiente
-                        if (!$notasEncontradas) {
-                            echo "<tr><td colspan='4'>La materia no tiene nota.</td></tr>";
-                        }
-                        ?>
-
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-</div>
-
-
-        <!-- ASISTENCIAS -->
-<div class="accordion-item">
-    <h2 class="accordion-header">
-        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#flush-collapseAsis" aria-expanded="false" aria-controls="flush-collapseAsis">
-            Asistencias
-        </button>
-    </h2>
-    <div id="flush-collapseAsis" class="accordion-collapse collapse" aria-labelledby="flush-headingAsis" data-bs-parent="#accordionNotas">
-        <div class="accordion-body">
-            <div class="table-responsive">
-                <table class="table table-striped">
-                <?php 
-
-                // Define el mes y año a mostrar (por defecto el actual)
-                $mes = isset($_GET['mes']) ? $_GET['mes'] : date('m');
-                $ano = isset($_GET['ano']) ? $_GET['ano'] : date('Y');
-
-                // Nombre del mes en español
-                $meses = [
-                 1 => 'Enero', 2 => 'Febrero', 3 => 'Marzo', 4 => 'Abril',
-                 5 => 'Mayo', 6 => 'Junio', 7 => 'Julio', 8 => 'Agosto',
-                 9 => 'Septiembre', 10 => 'Octubre', 11 => 'Noviembre', 12 => 'Diciembre'
-                ];
-                $nombreMes = $meses[(int)$mes]; // Obtiene el nombre del mes en español
-
-                // Consulta las fechas de la BD para el mes y año específicos
-                
-                
-                 $consulta_datosCalendario =
-                            $conexion -> prepare("SELECT DAY(fechaAsistencia) as dia, idCurso, tipoAsistencia 
-                            FROM asistencias 
-                            WHERE MONTH(fechaAsistencia) = ? 
-                            AND YEAR(fechaAsistencia) = ? AND dni = ? ");
-
-                $consulta_datosCalendario -> bind_param("sss", $mes, $ano, $idAlumno );
-                $consulta_datosCalendario -> execute();
-                $resultadoConsulta_datosCalendario = $consulta_datosCalendario -> get_result();
-                    
-
-                // Carga los eventos en un array
-                $eventos = [];
-                while ($row = $resultadoConsulta_datosCalendario ->fetch_assoc()) {
-                $eventos[$row['dia']] = [
-                'idCurso' => $row['idCurso'],
-                'tipoAsistencia' => $row['tipoAsistencia']
-                ];
-                }
-
-                // Datos de calendario
-                $diasMes = cal_days_in_month(CAL_GREGORIAN, $mes, $ano);
-                $primerDia = date('N', strtotime("$ano-$mes-01"));
-
-                // Cálculo para el mes y año anterior y siguiente
-                $mesAnterior = $mes - 1;
-                $anoAnterior = $ano;
-                $mesSiguiente = $mes + 1;
-                $anoSiguiente = $ano;
-
-                if ($mesAnterior < 1) {
-                  $mesAnterior = 12;
-                  $anoAnterior--;
-                }
-                
-                if ($mesSiguiente > 12) {
-                 $mesSiguiente = 1;
-                $anoSiguiente++;
-                 }
-                ?>
-
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <title>Calendario de Asistencias</title>
-    <style>
-        body { font-family: Arial, sans-serif; display: flex; flex-direction: column; align-items: center; margin: 0; background-color: #f3f4f6; }
-        h2 { color: #333; font-size: 1.8em; margin-top: 20px; }
-        
-        /* Tabla de calendario */
-        .calendar-container { background: #fff; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); padding: 20px; max-width: 700px; width: 90%; }
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        th, td { border: 1px solid #e2e8f0; padding: 15px; text-align: center; font-size: 1em; }
-        th { background-color: #edf2f7; color: #333; font-weight: bold; }
-        
-        /* Estilos de tipos de asistencia */
-        .asistencia { background-color: #c8e6c9; color: #2e7d32; font-weight: bold; } /* Verde claro */
-        .falta { background-color: #ffcdd2; color: #c62828; font-weight: bold; }     /* Rojo claro */
-        .tarde { background-color: #fff9c4; color: #f9a825; font-weight: bold; }    /* Amarillo claro */
-        
-        /* Enlaces de navegación */
-        .nav-links { display: flex; justify-content: space-between; margin-top: 20px; width: 100%; }
-        .nav-links a { text-decoration: none; color: #007bff; font-weight: bold; padding: 8px 16px; background-color: #e2e8f0; border-radius: 5px; transition: background 0.3s; }
-        .nav-links a:hover { background-color: #cbd5e0; }
-    </style>
-</head>
-<body>
-    <h2>Calendario de Asistencias - <?php echo "$nombreMes $ano"; ?></h2>
-
-    <div class="calendar-container">
-        <div class="nav-links">
-            <a href="?mes=<?php echo $mesAnterior; ?>&ano=<?php echo $anoAnterior; ?>">← Mes Anterior</a>
-            <a href="?mes=<?php echo $mesSiguiente; ?>&ano=<?php echo $anoSiguiente; ?>">Mes Siguiente →</a>
-        </div>
-
-        <table>
-            <tr>
-                <th>Lun</th><th>Mar</th><th>Mié</th><th>Jue</th><th>Vie</th><th>Sáb</th><th>Dom</th>
-            </tr>
-            <tr>
-                <?php
-                // Espacios vacíos hasta el primer día
-                for ($i = 1; $i < $primerDia; $i++) {
-                    echo "<td></td>";
-                }
-
-                // Dibuja los días del mes
-                for ($dia = 1; $dia <= $diasMes; $dia++) {
-                    $clase = isset($eventos[$dia]) ? 
-                        ($eventos[$dia]['tipoAsistencia'] == 1 ? "asistencia" : 
-                        ($eventos[$dia]['tipoAsistencia'] == 2 ? "falta" : "tarde")) : "";
-
-                    echo "<td class='$clase'>$dia";
-                    
-                    if (isset($eventos[$dia])) {
-                        echo "<br><small>Curso: " . htmlspecialchars($eventos[$dia]['idCurso']) . "</small>";
-                    }
-                    echo "</td>";
-
-                    if (($dia + $primerDia - 1) % 7 == 0) {
-                        echo "</tr><tr>";
-                    }
-                }
-
-                // Completa la fila si el mes termina antes de llenar la semana
-                while (($dia + $primerDia - 1) % 7 != 0) {
-                    echo "<td></td>";
-                    $dia++;
-                }
-                ?>
-            </tr>
-        </table>
-    </div>
-</body>
-</html>
-
-
- 
-                    </tbody>
-                </table>
+                        <div class="d-flex gap-3 justify-content-center mt-3 small">
+                            <span class="badge text-bg-success">Presente</span>
+                            <span class="badge text-bg-danger">Ausente</span>
+                            <span class="badge text-bg-warning">Tarde / Media falta</span>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
+        <!-- 4. PREVIAS -->
+        <div class="accordion-item">
+            <h2 class="accordion-header" id="headingPrevias">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapsePrevias" aria-expanded="false" aria-controls="collapsePrevias">
+                    Previas
+                </button>
+            </h2>
+            <div id="collapsePrevias" class="accordion-collapse collapse" aria-labelledby="headingPrevias" data-bs-parent="#accordionAlumno">
+                <div class="accordion-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped align-middle">
+                            <thead>
+                                <tr>
+                                    <th scope="col">DNI</th>
+                                    <th scope="col">Nombre</th>
+                                    <th scope="col">Año</th>
+                                    <th scope="col">División</th>
+                                    <th scope="col">Orientación</th>
+                                    <th scope="col">Materia</th>
+                                    <th scope="col">Nota</th>
+                                    <th scope="col">Fecha de previa</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php
+                                $stmtPrevias = $conexion->prepare(
+                                    'SELECT p.dni, p.nombre, c.anio, c.division, c.orientacion,
+                                            m.nombre AS nombre_materia, pr.notaActualizada, pr.fechaPrevia
+                                     FROM previas pr
+                                     INNER JOIN personas p ON p.dni = pr.dni
+                                     INNER JOIN materia m ON m.id = pr.idMateria
+                                     LEFT JOIN curso c ON c.id = pr.idCurso
+                                     WHERE pr.dni = ? AND (pr.notaActualizada IS NULL OR pr.notaActualizada <= 4)'
+                                );
+                                $stmtPrevias->bind_param('i', $idAlumno);
+                                $stmtPrevias->execute();
+                                $resPrevias = $stmtPrevias->get_result();
 
-  <!-- PREVIAS -->
-
-<div class="accordion-item">
-    <h2 class="accordion-header">
-
-        <!-- Botón para expandir o contraer el acordeón de "Previas" -->
-        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#flush-collapseFour" aria-expanded="false" aria-controls="flush-collapseFour">
-            Previas
-        </button>
-    </h2>
-    <div id="flush-collapseFour" class="accordion-collapse collapse" aria-labelledby="flush-headingFour" data-bs-parent="#accordionFlushExample">
-        <div class="accordion-body">
-            <div class="table-responsive">
-                <!-- Tabla para mostrar los datos de las previas -->
-                <table class="table table-striped">
-                    <thead>
-                        <!-- Encabezado  -->
-                        <tr>
-                            <th scope="col">DNI</th>
-                            <th scope="col">Nombre</th>
-                            <th scope="col">Año</th>
-                            <th scope="col">División</th>
-                            <th scope="col">Orientación</th>
-                            <th scope="col">Materia</th>
-                            <th scope="col">Nota</th>
-                            <th scope="col">Fecha de Previa</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <!-- PHP para recuperar y mostrar los datos de las previas -->
-                        <?php
-                     
-                  
-                     $consulta_datosSelect =
-                     $conexion -> prepare("SELECT 
-                            personas.dni, 
-                            personas.nombre,  
-                            curso.anio, 
-                            curso.division, 
-                            curso.orientacion,
-                            materia.nombre AS nombre_materia,
-                            previas.notaActualizada, 
-                            previas.fechaPrevia
-                        FROM 
-                            alumno 
-                        JOIN 
-                            personas ON personas.dni = alumno.dni
-                        JOIN 
-                            curso ON curso.id = alumno.idCurso
-                        JOIN 
-                            previas ON previas.dni = alumno.dni
-                        JOIN 
-                            materia ON materia.id = previas.idMateria
-                        WHERE 
-                            previas.notaActualizada <= 4 AND alumno.dni = ? ");
-
-                     $consulta_datosSelect -> bind_param("i", $idAlumno);
-                     $consulta_datosSelect -> execute();
-                     $resultadoConsulta_datosSelect = $consulta_datosSelect -> get_result();
-                       
-
-                
-                        // Verificar si la consulta devolvió resultados
-                        if ($resultadoConsulta_datosSelect ->num_rows > 0) {
-                            // Si hay resultados, iterar sobre cada fila y mostrarla en la tabla
-                            while ($row = $resultadoConsulta_datosSelect->fetch_assoc()) {
-                                echo "<tr>"; // Comienza una fila en la tabla
-                                echo "<td>" . $row['dni'] . "</td>"; // Mostrar DNI
-                                echo "<td>" . $row['nombre'] . "</td>"; // Mostrar Nombre
-                                echo "<td>" . $row['anio'] . "</td>"; // Mostrar Año
-                                echo "<td>" . $row['division'] . "</td>"; // Mostrar División
-                                echo "<td>" . $row['orientacion'] . "</td>"; // Mostrar Orientación
-                                echo "<td>" . $row['nombre_materia'] . "</td>"; // Mostrar Nombre de la Materia
-                                echo "<td>" . $row['notaActualizada'] . "</td>"; // Mostrar Nota Actualizada
-                                echo "<td>" . $row['fechaPrevia'] . "</td>"; // Mostrar Fecha de la Previa
-                                echo "</tr>"; // Cierra la fila de la tabla
-                            }
-                        } else {
-                            // Si no hay resultados, mostrar un mensaje indicando que no se encontraron registros
-                            echo "<tr><td colspan='8'>No se encontraron resultados</td></tr>";
-                        }
-
-                      
-                        ?>
-                    </tbody>
-                </table>
+                                if ($resPrevias->num_rows > 0):
+                                    while ($row = $resPrevias->fetch_assoc()): ?>
+                                        <tr>
+                                            <td><?= htmlspecialchars((string) $row['dni'], ENT_QUOTES, 'UTF-8') ?></td>
+                                            <td><?= htmlspecialchars((string) $row['nombre'], ENT_QUOTES, 'UTF-8') ?></td>
+                                            <td><?= htmlspecialchars((string) ($row['anio'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></td>
+                                            <td><?= htmlspecialchars((string) ($row['division'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></td>
+                                            <td><?= htmlspecialchars((string) ($row['orientacion'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></td>
+                                            <td><?= htmlspecialchars((string) $row['nombre_materia'], ENT_QUOTES, 'UTF-8') ?></td>
+                                            <td><?= htmlspecialchars((string) ($row['notaActualizada'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></td>
+                                            <td><?= htmlspecialchars((string) ($row['fechaPrevia'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></td>
+                                        </tr>
+                                    <?php endwhile;
+                                else: ?>
+                                    <tr><td colspan="8" class="text-center text-muted">No tenés materias previas pendientes.</td></tr>
+                                <?php endif;
+                                $stmtPrevias->close(); ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
         </div>
+
     </div>
-</div> 
-</div>
 </div>

@@ -30,18 +30,18 @@
         break;
     }
     if($_SESSION['ADICIONALES']['CORREO_DEF'] === "No configurado!"){
-        $correo = '<input type=mail name="confCorreo" id="confCorreo" placeholder="'.$avisCorreo.'"';
+        $correo = '<input type="mail" name="confCorreo" id="confCorreo" placeholder="'.$avisCorreo.'"';
         $label = '<label for="confCorreo"><strong>Correo: </strong></label>';
     }
     else{
         if(isset($_SESSION['EXTRA']['CORREO_PER']) && $_SESSION['ADICIONALES']['CORREO_DEF']==$_SESSION['EXTRA']['CORREO_PER']){
             // echo('Correo');
-            $correo = '<input type=mail name="confCorreo" id="confCorreo" value="'.$_SESSION['ADICIONALES']['CORREO_DEF'].'" placeholder="'.$avisCorreo.'"';
+            $correo = '<input type="mail" name="confCorreo" id="confCorreo" value="'.$_SESSION['ADICIONALES']['CORREO_DEF'].'" placeholder="'.$avisCorreo >'"';
             $label = '<label for="confCorreo"><strong>Correo electronico: </strong></label>';
         }
         else if(isset($_SESSION['EXTRA']['CORREO_ABC']) && $_SESSION['ADICIONALES']['CORREO_DEF']==$_SESSION['EXTRA']['CORREO_ABC']){
             // echo('CorreoABC');
-            $correo = '<input type=mail name="confCorreoABC" id="confCorreo" value="'.$_SESSION['ADICIONALES']['CORREO_DEF'].'" placeholder="'.$avisCorreo.'"';
+            $correo = '<input type=mail name="confCorreoABC" id="confCorreo" value="'.$_SESSION['ADICIONALES']['CORREO_DEF'].'" placeholder="'.$avisCorreo >'"';
             $label = '<label for="confCorreo"><strong>Correo ABC: </strong></label>';
         }
     }
