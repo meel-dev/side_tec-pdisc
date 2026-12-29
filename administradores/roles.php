@@ -45,6 +45,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $alerta = ['tipo' => 'danger', 'mensaje' => 'Error al actualizar cargos: ' . $e->getMessage()];
             }
         }
+    } elseif ($accion === 'resetear_password') {
+        $dni       = (int) ($_POST['dni'] ?? 0);
+        $usarDni   = !empty($_POST['usar_dni']);
+        $nuevaPass = $usarDni ? (string) $dni : (string) ($_POST['nueva_password'] ?? '');
+        $resReset  = adminResetearPassword($conexion, $dni, $nuevaPass);
+        $alerta    = ['tipo' => $resReset['tipo'], 'mensaje' => $resReset['mensaje']];
     }
 }
 
@@ -100,8 +106,8 @@ $actionUrl = 'index.php?vista=roles&rol=' . urlencode($filtroRol) . '&q=' . urle
 <div class="py-2">
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
         <div>
-            <h2 class="mb-0">Gestión de Roles y Cargos</h2>
-            <p class="text-muted small mb-0">Asigná uno o múltiples cargos a cada usuario del sistema.</p>
+            <h2 class="mb-0 text-start">Gestión de Roles, Multicargo y Contraseñas</h2>
+            <p class="text-muted small mb-0">Asigná uno o múltiples cargos en <code>perfil</code> (ej. <code>7;5</code> o <code>6;5</code>) y gestioná el reseteo de accesos.</p>
         </div>
         <a href="index.php?vista=inicio" class="btn btn-sm btn-outline-secondary">
             <i class="bx bx-arrow-back me-1"></i>Volver al panel
@@ -162,23 +168,31 @@ $actionUrl = 'index.php?vista=roles&rol=' . urlencode($filtroRol) . '&q=' . urle
                     <th scope="col">DNI</th>
                     <th scope="col">Usuario</th>
                     <th scope="col">Estado</th>
-                    <th scope="col">Cargos asignados</th>
+                    <th scope="col">Cargos asignados (Multicargo)</th>
+                    <th scope="col" class="text-end">Seguridad</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($usuarios)): ?>
                     <tr>
-                        <td colspan="4" class="text-center text-muted py-4">No se encontraron usuarios.</td>
+                        <td colspan="5" class="text-center text-muted py-4">No se encontraron usuarios.</td>
                     </tr>
                 <?php else:
                     foreach ($usuarios as $u):
                         $dniU         = (int) $u['dni'];
+                        $nombreU      = trim((string) $u['apellido'] . ', ' . (string) $u['nombre'], ', ');
                         $estaDeBaja   = !empty($u['baja']);
                         $cargosActual = array_filter(array_map('trim', explode(';', (string) $u['cargos'])));
+                        $esMulticargo = count($cargosActual) > 1;
                         ?>
                         <tr>
-                            <td class="fw-semibold text-nowrap"><?= $dniU ?></td>
-                            <td><?= htmlspecialchars(trim((string) $u['apellido'] . ', ' . (string) $u['nombre'], ', '), ENT_QUOTES, 'UTF-8') ?></td>
+                            <td class="fw-semibold text-nowrap">
+                                <?= $dniU ?>
+                                <?php if ($esMulticargo): ?>
+                                    <div><span class="badge text-bg-info">Multicargo</span></div>
+                                <?php endif; ?>
+                            </td>
+                            <td><?= htmlspecialchars($nombreU, ENT_QUOTES, 'UTF-8') ?></td>
                             <td>
                                 <span class="badge <?= $estaDeBaja ? 'text-bg-danger' : 'text-bg-success' ?>">
                                     <?= $estaDeBaja ? 'Baja' : 'Activo' ?>
@@ -212,6 +226,19 @@ $actionUrl = 'index.php?vista=roles&rol=' . urlencode($filtroRol) . '&q=' . urle
                                     </button>
                                 </form>
                             </td>
+                            <td class="text-end text-nowrap">
+                                <button
+                                    type="button"
+                                    class="btn btn-sm btn-outline-warning js-btn-reset-pwd"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#modalResetPassword"
+                                    data-dni="<?= $dniU ?>"
+                                    data-nombre="<?= htmlspecialchars($nombreU, ENT_QUOTES, 'UTF-8') ?>"
+                                    title="Resetear contraseña"
+                                >
+                                    <i class="bx bx-key me-1"></i>Clave
+                                </button>
+                            </td>
                         </tr>
                     <?php endforeach;
                 endif; ?>
@@ -219,3 +246,88 @@ $actionUrl = 'index.php?vista=roles&rol=' . urlencode($filtroRol) . '&q=' . urle
         </table>
     </div>
 </div>
+
+<!-- Modal para resetear contraseña -->
+<div class="modal fade" id="modalResetPassword" tabindex="-1" aria-labelledby="modalResetPasswordLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="POST" action="<?= htmlspecialchars($actionUrl, ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="accion" value="resetear_password">
+                <input type="hidden" name="dni" id="reset_dni" value="">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalResetPasswordLabel">
+                        <i class="bx bx-key me-1"></i>Resetear contraseña
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-muted mb-3">
+                        Usuario: <strong id="reset_nombre"></strong> (DNI <span id="reset_dni_texto"></span>)
+                    </p>
+
+                    <div class="mb-3">
+                        <label for="reset_nueva_password" class="form-label">Nueva contraseña temporal</label>
+                        <input
+                            type="password"
+                            class="form-control"
+                            id="reset_nueva_password"
+                            name="nueva_password"
+                            minlength="4"
+                            maxlength="64"
+                            placeholder="Mínimo 4 caracteres"
+                        >
+                    </div>
+
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" value="1" id="reset_usar_dni" name="usar_dni">
+                        <label class="form-check-label small" for="reset_usar_dni">
+                            Usar el DNI del usuario como contraseña temporal
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-sm btn-warning">
+                        <i class="bx bx-check me-1"></i>Actualizar contraseña
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    const botones = document.querySelectorAll('.js-btn-reset-pwd');
+    const inputDni = document.getElementById('reset_dni');
+    const textoDni = document.getElementById('reset_dni_texto');
+    const textoNombre = document.getElementById('reset_nombre');
+    const inputPwd = document.getElementById('reset_nueva_password');
+    const checkDni = document.getElementById('reset_usar_dni');
+
+    botones.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            if (inputDni) inputDni.value = btn.dataset.dni || '';
+            if (textoDni) textoDni.textContent = btn.dataset.dni || '';
+            if (textoNombre) textoNombre.textContent = btn.dataset.nombre || '';
+            if (inputPwd) {
+                inputPwd.value = '';
+                inputPwd.disabled = false;
+                inputPwd.required = true;
+            }
+            if (checkDni) checkDni.checked = false;
+        });
+    });
+
+    if (checkDni && inputPwd) {
+        checkDni.addEventListener('change', () => {
+            inputPwd.disabled = checkDni.checked;
+            inputPwd.required = !checkDni.checked;
+            if (checkDni.checked) {
+                inputPwd.value = '';
+            }
+        });
+    }
+})();
+</script>
