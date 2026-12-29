@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once(__DIR__ . '/../funciones_administrador.php');
+require_once(__DIR__ . '/funciones_administrador.php');
 
 if (!adminTieneAcceso([7])) {
     echo '<div class="alert alert-danger mt-3" role="alert">Acceso denegado. Esta sección es exclusiva para administradores.</div>';

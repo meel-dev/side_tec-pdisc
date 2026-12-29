@@ -17,7 +17,7 @@ $rutasPorCargo = [
     ],
     // Padres
     2 => [
-        'inicio'   => './default/noticias.php',
+        'inicio'   => './padres/indexPadres.php',
         'noticias' => './default/noticias.php',
     ],
     // Alumnos
@@ -28,35 +28,39 @@ $rutasPorCargo = [
     // Preceptores
     4 => [
         'inicio'       => './preceptores/indexPreceptores.php',
+        'asistencias'  => './preceptores/asistencias.php',
         'alumnos'      => './preceptores/listadoAlumnos.php',
-        'cursos'       => './preceptores/listadoCursos.php',
-        'asistencias'  => './preceptores/cargarAsistencias/asistencias.php',
-        'actas'        => './preceptores/cargarActas.php',
-        'libro_matriz' => './preceptores/libroMatriz/vistaLibro.php',
+        'libro_matriz' => './preceptores/libro_matriz.php',
+        'previas'      => './preceptores/previas.php',
+        'actas'        => './preceptores/actas.php',
         'noticias'     => './default/noticias.php',
     ],
     // Profesores
     5 => [
         'inicio'         => './profesores/dashboard_profesores.php',
-        'cierre_periodo' => './profesores/periodo/cierre_periodo.php',
+        'cargar_notas'   => './profesores/cargar_notas.php',
+        'cierre_periodo' => './profesores/cierre_periodo.php',
         'noticias'       => './default/noticias.php',
     ],
     // Directivos (Secretaría)
     6 => [
-        'inicio'    => './directivos/index.php',
-        'alta'      => './directivos/frmAlta.php',
-        'modificar' => './directivos/frmMod.php',
-        'baja'      => './directivos/frmBaja.php',
-        'lectura'   => './directivos/Lectura.php',
-        'personas'  => './directivos/personas.php',
-        'noticias'  => './default/noticias.php',
+        'inicio'          => './directivos/index.php',
+        'personas'        => './directivos/index.php',
+        'cursos_materias' => './directivos/cursos_materias.php',
+        'planta_docente'  => './directivos/planta_docente.php',
+        'inscripciones'   => './directivos/inscripciones.php',
+        'noticias'        => './default/noticias.php',
     ],
     // Administradores (Dirección / Vicedirección)
     7 => [
-        'inicio'     => './administradores/dashboard_administrador.php',
-        'peticiones' => './administradores/peticiones/peticiones_administrador.php',
-        'personas'   => './directivos/personas.php',
-        'noticias'   => './default/noticias.php',
+        'inicio'          => './administradores/dashboard_administrador.php',
+        'roles'           => './administradores/roles.php',
+        'peticiones'      => './administradores/peticiones.php',
+        'personas'        => './directivos/index.php',
+        'cursos_materias' => './directivos/cursos_materias.php',
+        'planta_docente'  => './directivos/planta_docente.php',
+        'inscripciones'   => './directivos/inscripciones.php',
+        'noticias'        => './default/noticias.php',
     ],
 ];
 

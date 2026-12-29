@@ -87,7 +87,7 @@ $tiposPeticion = adminTiposPeticion();
                             <i class="bx bx-user-check me-1"></i>
                             Hay <strong><?= (int) $resumen['invitadosPendientes'] ?></strong> usuario(s) con cargo <em>Invitado</em> sin asignar.
                         </div>
-                        <a href="index.php?vista=personas&rol=1" class="btn btn-sm btn-info">Asignar cargos</a>
+                        <a href="index.php?vista=roles&rol=1" class="btn btn-sm btn-info">Asignar cargos</a>
                     </div>
                 </div>
             <?php endif; ?>
@@ -131,8 +131,12 @@ $tiposPeticion = adminTiposPeticion();
                         <span><i class="bx bx-envelope me-1"></i>Gestionar peticiones</span>
                         <span class="badge text-bg-light"><?= (int) $resumen['peticionesPendientes'] ?></span>
                     </a>
+                    <a href="index.php?vista=roles" class="btn btn-outline-primary d-flex justify-content-between align-items-center">
+                        <span><i class="bx bx-shield-quarter me-1"></i>Gestionar roles</span>
+                        <span class="badge text-bg-info"><?= (int) $resumen['invitadosPendientes'] ?></span>
+                    </a>
                     <a href="index.php?vista=personas" class="btn btn-outline-dark d-flex justify-content-between align-items-center">
-                        <span><i class="bx bx-group me-1"></i>Gestionar personas y cargos</span>
+                        <span><i class="bx bx-group me-1"></i>Gestionar personas</span>
                         <span class="badge text-bg-secondary"><?= (int) $resumen['personas'] ?></span>
                     </a>
                     <a href="index.php?vista=noticias" class="btn btn-outline-secondary text-start">
