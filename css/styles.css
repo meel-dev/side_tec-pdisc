@@ -14,8 +14,14 @@ body {
     background-color: #ffffff;
     margin: 0;
     position: relative;
+    padding-left: 100px; /* espacio para el sidebar contraído */
     padding-bottom: 50px; /* espacio para el footer */
     overflow-x: hidden;
+}
+
+main.container {
+    padding-top: 28px;
+    padding-bottom: 24px;
 }
 
 h2 {

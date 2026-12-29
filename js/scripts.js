@@ -29,9 +29,24 @@ document.addEventListener('DOMContentLoaded', () => {
     const btn = document.querySelector('#btn');
     const sidebar = document.querySelector('.sidebar');
 
-    if (btn && sidebar) {
-        btn.addEventListener('click', () => {
-            sidebar.classList.toggle('active');
+    if (sidebar) {
+        let fijado = false;
+
+        sidebar.addEventListener('mouseenter', () => {
+            sidebar.classList.add('active');
         });
+
+        sidebar.addEventListener('mouseleave', () => {
+            if (!fijado) {
+                sidebar.classList.remove('active');
+            }
+        });
+
+        if (btn) {
+            btn.addEventListener('click', () => {
+                fijado = !fijado;
+                sidebar.classList.toggle('active', fijado);
+            });
+        }
     }
 });
