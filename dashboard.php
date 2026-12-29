@@ -40,6 +40,7 @@ $rutasPorCargo = [
         'inicio'         => './profesores/dashboard_profesores.php',
         'cargar_notas'   => './profesores/cargar_notas.php',
         'cierre_periodo' => './profesores/cierre_periodo.php',
+        'alumnos'        => './profesores/alumnos.php',
         'noticias'       => './default/noticias.php',
     ],
     // Directivos (Secretaría)
