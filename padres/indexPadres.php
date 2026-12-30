@@ -1,72 +1,89 @@
+<?php
+declare(strict_types=1);
 
-<html lang="es">
-<head>
-    <link rel="stylesheet" href="Estilo.css">
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SIDE - Padres</title>
-</head>
-<body>
-    <!-- Header -->
-    <header>
-        <h1>SIDE</h1>
-        <p>Este es el index destinado a los Padres</p>
-        <nav>
-            <ul>
-                <li><a href="#inicio">Inicio</a></li>
-                <li><a href="#alumnos">Alumnos</a></li>
-                <li><a href="#padres">Padres</a></li>
-                <li><a href="#ayuda">Ayuda</a></li>
-            </ul>
-        </nav>
-    </header>
+require_once(__DIR__ . '/../srv/utilidades.php');
 
-    <!-- Cuerpo Principal -->
-    <main>
-        <!-- Ocultar secciones no permitidas -->
-        <!-- <section id="administradores" class="oculto"> 
-            <h2>Administradores</h2>
-        </section>
-        <section id="directivos" class="oculto"> 
-            <h2>Directivos</h2>
-            <p>Visión general de la institución.</p>
-        </section>
-        <section id="preceptores" class="oculto"> 
-            <h2>Preceptores</h2>
-            <p>Seguimiento de alumnos a cargo.</p>
-        </section> -->
+$cargoActual    = (int) ($_SESSION['SESION']['CARGO_ACTUAL'] ?? 0);
+$dniResponsable = (int) ($_SESSION['SESION']['USERNAME'] ?? 0);
 
-        <section id="profesores">
-            <h2>Profesores</h2>
-            <p>Mensajes de profesores sobre el desempeño de tu hijo.</p>
-        </section>
+if (empty($_SESSION['EXTRA']['Logueado']) || !in_array($cargoActual, [2, 7], true)) {
+    echo '<div class="alert alert-danger mt-3" role="alert">Acceso denegado. Esta sección es exclusiva para padres y responsables.</div>';
+    return;
+}
 
-        <section id="alumnos">
-            <h2>Hijo</h2>
-            <p>Consulta sus horarios, asistencias, calificaciones y tareas pendientes.</p>
-        </section>
+// Consultar hijos a cargo en `responsable`
+$hijos    = [];
+$stmtHijo = $conexion->prepare(
+    'SELECT r.dniAlumno, p.nombre, p.apellido, c.anio, c.division, c.orientacion
+     FROM responsable r
+     INNER JOIN personas p ON p.dni = r.dniAlumno
+     LEFT JOIN alumno a ON a.dni = r.dniAlumno
+     LEFT JOIN curso c ON c.id = a.idCurso
+     WHERE r.dniResponsable = ?
+     ORDER BY p.apellido ASC, p.nombre ASC'
+);
+if ($stmtHijo) {
+    $stmtHijo->bind_param('i', $dniResponsable);
+    $stmtHijo->execute();
+    $hijos = $stmtHijo->get_result()->fetch_all(MYSQLI_ASSOC);
+    $stmtHijo->close();
+}
 
-        <section id="padres">
-            <h2>Padres</h2>
-            <p>Comunicados de preceptores y mensajes de profesores.</p>
-        </section>
+if (empty($hijos)) {
+    ?>
+    <div class="py-3">
+        <div class="card border-0 shadow-sm text-center p-5" style="border-radius: 16px;">
+            <i class="bx bx-home-heart text-primary fs-1 d-block mb-3"></i>
+            <h3 class="fw-bold mb-2">Portal de Familias</h3>
+            <p class="text-muted mb-4">
+                Todavía no tenés estudiantes vinculados a tu cuenta en <code>responsable</code>.<br>
+                Solicitá en Secretaría (Equipo Directivo) que vinculen a tus hijos a cargo desde <strong>Inscripciones y Responsables</strong>.
+            </p>
+            <div>
+                <a href="index.php?vista=noticias" class="btn btn-primary btn-sm px-4">
+                    <i class="bx bx-news me-1"></i>Ver noticias institucionales
+                </a>
+            </div>
+        </div>
+    </div>
+    <?php
+    return;
+}
 
-        <section id="perfil">
-            <h2>Perfil de Usuario</h2>
-            <p>Modificar tu foto de perfil: <input type="file" accept="image/*"></p>
-        </section>
-    </main>
+// Selección del hijo activo (si tiene más de uno, permite cambiarlo con <select>)
+$dnisHijos     = array_map(static fn (array $h): int => (int) $h['dniAlumno'], $hijos);
+$dniSolicitado = isset($_GET['hijo']) ? (int) $_GET['hijo'] : 0;
+$dniHijoActivo = in_array($dniSolicitado, $dnisHijos, true) ? $dniSolicitado : $dnisHijos[0];
+$tabActual     = isset($_GET['tab']) ? trim((string) $_GET['tab']) : 'boletin';
+?>
 
-    <!-- Footer -->
-    <footer>
-        <p>Información de contacto: Dirección, teléfono, correo electrónico.</p>
-        <p><a href="#privacidad">Política de Privacidad</a> | <a href="#terminos">Términos de Servicio</a></p>
-        <p>Redes sociales:
-            <a href="#"><img src="facebook-icon.png" alt="Facebook"></a>
-            <a href="#"><img src="twitter-icon.png" alt="Twitter"></a>
-            <a href="#"><img src="instagram-icon.png" alt="Instagram"></a>
-        </p>
-        <p>&copy; 2024 SIDE - Todos los derechos reservados.</p>
-    </footer>
-</body>
-</html>
+<?php if (count($hijos) > 1): ?>
+    <div class="card border-0 shadow-sm mb-3" style="border-radius: 14px;">
+        <div class="card-body py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="small fw-semibold text-muted">
+                <i class="bx bx-group me-1 text-success"></i>Estudiantes a cargo (<?= count($hijos) ?>)
+            </div>
+            <form method="GET" action="index.php" class="d-flex align-items-center gap-2">
+                <input type="hidden" name="vista" value="inicio">
+                <input type="hidden" name="tab" value="<?= htmlspecialchars($tabActual, ENT_QUOTES, 'UTF-8') ?>">
+                <label for="selector_hijo" class="small text-muted mb-0 text-nowrap">Ver trayectoria de:</label>
+                <select id="selector_hijo" name="hijo" class="form-select form-select-sm" style="min-width: 250px;" onchange="this.form.submit()">
+                    <?php foreach ($hijos as $h):
+                        $dniH  = (int) $h['dniAlumno'];
+                        $curso = !empty($h['anio']) ? ' — ' . $h['anio'] . '° ' . $h['division'] . '° ' . ($h['orientacion'] ?? '') : '';
+                        ?>
+                        <option value="<?= $dniH ?>" <?= $dniH === $dniHijoActivo ? 'selected' : '' ?>>
+                            <?= htmlspecialchars(trim($h['apellido'] . ', ' . $h['nombre']) . $curso, ENT_QUOTES, 'UTF-8') ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </form>
+        </div>
+    </div>
+<?php endif; ?>
+
+<?php
+// Reutiliza exactamente las mismas consultas y vista gráfica de `alumnos/indexAlumnos.php`
+$modoPadre         = true;
+$dniAlumnoObjetivo = $dniHijoActivo;
+include(__DIR__ . '/../alumnos/indexAlumnos.php');
