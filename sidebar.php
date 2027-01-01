@@ -7,7 +7,7 @@ $username   = (string) ($_SESSION['SESION']['USERNAME'] ?? '');
 $cargo      = (int) ($_SESSION['SESION']['CARGO_ACTUAL'] ?? 0);
 $nombre     = htmlspecialchars((string) ($_SESSION['ADICIONALES']['NOMBRE'] ?? ''), ENT_QUOTES, 'UTF-8');
 $apellido   = htmlspecialchars((string) ($_SESSION['ADICIONALES']['APELLIDO'] ?? ''), ENT_QUOTES, 'UTF-8');
-$fotoPerfil = './images/user_profiles/' . rawurlencode($username) . '_128px.webp';
+$fotoPerfil = obtenerUrlFotoPerfil($username);
 ?>
 <aside class="sidebar">
     <!-- Logo -->

@@ -24,6 +24,29 @@
         $hoy = new DateTime(); // Obtiene la fecha actual
         $diferencia = $hoy->diff($fechaN); // Calcula la diferencia entre la fecha actual y la de nacimiento
         return $diferencia->format('%y Años'); // Devuelve la diferencia en años mas la cadena "Años"
+    }
+
+    /**
+     * Devuelve la URL relativa de la foto de perfil del usuario (con cache-busting)
+     * soportando múltiples extensiones de imagen.
+     */
+    function obtenerUrlFotoPerfil(string|int $dni): string {
+        $dniLimpio = preg_replace('/[^0-9A-Za-z_-]/', '', (string) $dni);
+        if ($dniLimpio === '' || $dniLimpio === null) {
+            return './images/user_profiles/default.jpg';
+        }
+
+        $dirFisico   = __ROOT__ . '/images/user_profiles/';
+        $extensiones = ['webp', 'jpg', 'jpeg', 'png', 'gif', 'avif', 'bmp'];
+
+        foreach ($extensiones as $ext) {
+            $archivo = $dirFisico . $dniLimpio . '_128px.' . $ext;
+            if (is_file($archivo)) {
+                return './images/user_profiles/' . rawurlencode($dniLimpio) . '_128px.' . $ext . '?v=' . filemtime($archivo);
+            }
+        }
+
+        return './images/user_profiles/default.jpg';
     }    
     
     class cookies{

@@ -37,7 +37,7 @@ $nombreAlumno = $datosAlumno
 $cursoAlumno = ($datosAlumno && !empty($datosAlumno['anio']))
     ? $datosAlumno['anio'] . '° ' . $datosAlumno['division'] . '° ' . ($datosAlumno['orientacion'] ?? '') . (!empty($datosAlumno['turno']) ? ' · Turno ' . $datosAlumno['turno'] : '')
     : 'Sin curso asignado';
-$fotoAlumno = './images/user_profiles/' . rawurlencode((string) $dniAlumnoObjetivo) . '_128px.webp';
+$fotoAlumno = obtenerUrlFotoPerfil($dniAlumnoObjetivo);
 
 // Helper de valoración pedagógica
 $valoracionBadge = static function (?float $nota): array {
